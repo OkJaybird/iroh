@@ -1523,6 +1523,30 @@ mod tests {
 
     #[tokio::test]
     #[traced_test]
+    async fn test_0rtt_disabled_with_ticket_cache() -> Result {
+        use crate::tls::{PeerTlsConfig, Resumption};
+
+        let server = spawn_0rtt_server(SecretKey::generate(), info_span!("server")).await?;
+        let config = PeerTlsConfig::new().resumption(Resumption::Disabled);
+        for builder in [
+            Endpoint::builder(presets::Minimal)
+                .peer_tls_config(config.clone())
+                .max_tls_tickets(8),
+            Endpoint::builder(presets::Minimal)
+                .max_tls_tickets(8)
+                .peer_tls_config(config),
+        ] {
+            let client = builder.bind().await?;
+            connect_client_0rtt_expect_err(&client, server.addr()).await?;
+            connect_client_0rtt_expect_err(&client, server.addr()).await?;
+            client.close().await;
+        }
+        server.close().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[traced_test]
     async fn test_0rtt() -> Result {
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(42);
         let client = Endpoint::bind(presets::Minimal).await?;

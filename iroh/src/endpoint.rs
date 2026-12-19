@@ -140,6 +140,7 @@ pub struct Builder {
     addr_filter: Option<AddrFilter>,
     proxy_url: Option<Url>,
     ca_tls_config: Option<CaTlsConfig>,
+    peer_tls_config: tls::PeerTlsConfig,
     min_relay_protocol_version: crate::RelayProtocolVersion,
     #[cfg(not(wasm_browser))]
     dns_resolver: Option<DnsResolver>,
@@ -209,6 +210,7 @@ impl Builder {
             addr_filter: None,
             proxy_url: None,
             ca_tls_config: None,
+            peer_tls_config: Default::default(),
             min_relay_protocol_version: crate::RelayProtocolVersion::OLDEST,
             #[cfg(not(wasm_browser))]
             dns_resolver: None,
@@ -243,6 +245,7 @@ impl Builder {
         );
         let tls_config = tls::TlsConfig::new(
             secret_key.clone(),
+            self.peer_tls_config,
             self.max_tls_tickets,
             crypto_provider.clone(),
         );
@@ -772,10 +775,19 @@ impl Builder {
         self
     }
 
-    /// Set the maximum number of TLS tickets to cache.
+    /// Sets TLS options for incoming and outgoing connections to other iroh endpoints.
     ///
-    /// Set this to a larger value if you want to do 0rtt connections to a large
-    /// number of clients.
+    /// By default, peers can resume sessions and use 0-RTT. This setting applies to all
+    /// application protocols on the endpoint. For external services, see [`Self::ca_tls_config`].
+    pub fn peer_tls_config(mut self, config: tls::PeerTlsConfig) -> Self {
+        self.peer_tls_config = config;
+        self
+    }
+
+    /// Sets the size of the TLS ticket cache for outgoing peer connections.
+    ///
+    /// This does not control ticket issuance for incoming connections. The cache size has
+    /// no effect when resumption is disabled via [`Self::peer_tls_config`].
     ///
     /// The default is 256, taking about 150 KiB in memory.
     pub fn max_tls_tickets(mut self, n: usize) -> Self {

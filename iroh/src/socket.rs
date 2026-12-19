@@ -2179,6 +2179,7 @@ mod tests {
         let secret_key = SecretKey::from_bytes(&rng.random());
         let tls_config = tls::TlsConfig::new(
             secret_key.clone(),
+            Default::default(),
             DEFAULT_MAX_TLS_TICKETS,
             crypto_provider.clone(),
         );
@@ -2594,6 +2595,7 @@ mod tests {
         let crypto_provider = default_provider();
         let tls_config = tls::TlsConfig::new(
             secret_key.clone(),
+            Default::default(),
             DEFAULT_MAX_TLS_TICKETS,
             crypto_provider.clone(),
         );
@@ -2675,6 +2677,7 @@ mod tests {
     ) -> Result<noq::Connection> {
         let mut quic_client_config = tls::TlsConfig::new(
             ep_secret_key.clone(),
+            Default::default(),
             DEFAULT_MAX_TLS_TICKETS,
             default_provider(),
         )
